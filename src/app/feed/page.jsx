@@ -4,8 +4,10 @@ import Header from '@/components/Header'
 import ComposePost from '@/components/feed/ComposePost'
 import PostCard from '@/components/feed/PostCard'
 import PostCardSkeleton from '@/components/feed/PostCardSkeleton'
+import Toast from '@/components/Toast'
 import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import axios from 'axios'
 
 const fetchPosts = async (page) => {
@@ -19,9 +21,11 @@ const fetchPosts = async (page) => {
 }
 
 export default function HomePage() {
+  const searchParams = useSearchParams()
   const [posts, setPosts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [currentUser, setCurrentUser] = useState(null)
+  const [showEmailVerifiedToast, setShowEmailVerifiedToast] = useState(false)
 
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
@@ -56,6 +60,18 @@ export default function HomePage() {
     }
     fetchUser()
   }, [])
+
+  // Effect to check for email verification toast
+  useEffect(() => {
+    const emailVerified = searchParams.get('emailVerified')
+    if (emailVerified === 'true') {
+      setShowEmailVerifiedToast(true)
+      // Remove the query parameter from the URL without refreshing
+      const url = new URL(window.location)
+      url.searchParams.delete('emailVerified')
+      window.history.replaceState({}, '', url)
+    }
+  }, [searchParams])
 
   // Effect for fetching posts when page number changes
   useEffect(() => {
@@ -149,6 +165,15 @@ export default function HomePage() {
           </p>
         )}
       </main>
+
+      {/* Email Verified Toast */}
+      {showEmailVerifiedToast && (
+        <Toast
+          message="Email verified successfully! Welcome to Sinkedin!"
+          type="success"
+          onClose={() => setShowEmailVerifiedToast(false)}
+        />
+      )}
     </>
   )
 }
